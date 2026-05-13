@@ -212,14 +212,16 @@ class _EventsScreenState extends State<EventsScreen> with SingleTickerProviderSt
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(color: color.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(6)),
                         child: Text(isPast ? 'Terminée' : 'Battue', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: color)),
                       ),
-                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
@@ -235,8 +237,7 @@ class _EventsScreenState extends State<EventsScreen> with SingleTickerProviderSt
                           ),
                         ),
                       ),
-                      if (!event.isFree && (user.role == UserRole.admin || user.role == UserRole.superAdmin)) ...[
-                        const SizedBox(width: 8),
+                      if (!event.isFree && (user.role == UserRole.admin || user.role == UserRole.superAdmin)) 
                         GestureDetector(
                           onTap: () => _openPayments(context, event),
                           child: Container(
@@ -245,13 +246,8 @@ class _EventsScreenState extends State<EventsScreen> with SingleTickerProviderSt
                             child: const Text('PAIEMENTS', style: TextStyle(color: AppColors.info, fontSize: 10, fontWeight: FontWeight.bold)),
                           ),
                         ),
-                      ],
-                      if (!isPast) ...[
-                        const SizedBox(width: 8),
-                        _buildCountdown(event.date),
-                      ],
-                      if (isPast) ...[
-                        const SizedBox(width: 8),
+                      if (!isPast) _buildCountdown(event.date),
+                      if (isPast) 
                         GestureDetector(
                           onTap: () => _openMemories(context, event, user),
                           child: Container(
@@ -267,7 +263,6 @@ class _EventsScreenState extends State<EventsScreen> with SingleTickerProviderSt
                             ),
                           ),
                         ),
-                      ],
                     ],
                   ),
                   const SizedBox(height: 6),

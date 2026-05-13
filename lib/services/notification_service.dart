@@ -1,8 +1,8 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import '../models/notification_model.dart';
-
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:permission_handler/permission_handler.dart';
+import '../models/notification_model.dart';
 
 class NotificationService {
   final SupabaseClient _db = Supabase.instance.client;
@@ -10,7 +10,8 @@ class NotificationService {
 
   /// Initialiser les notifications locales
   Future<void> initialize() async {
-    if (kIsWeb) return; // Pas de notifications locales système sur le Web (géré par le navigateur)
+    if (kIsWeb) return; 
+
     final android = AndroidInitializationSettings('@mipmap/ic_launcher');
     final ios = DarwinInitializationSettings();
     await _localNotif.initialize(InitializationSettings(android: android, iOS: ios));

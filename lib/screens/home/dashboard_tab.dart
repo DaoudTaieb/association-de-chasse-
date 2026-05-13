@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:intl/intl.dart';
 import 'package:icons_plus/icons_plus.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:permission_handler/permission_handler.dart';
 import '../../config/theme.dart';
 import '../../models/app_user_model.dart';
 import '../../models/event_model.dart';
@@ -69,7 +70,7 @@ class _DashboardTabState extends State<DashboardTab> {
                       crossAxisCount: isWide ? 3 : 2,
                       crossAxisSpacing: 12,
                       mainAxisSpacing: 12,
-                      childAspectRatio: isWide ? 2.5 : 1.4,
+                      childAspectRatio: isWide ? 2.2 : 1.0, // Rendu plus haut sur mobile
                     ),
                     children: [
                       _buildStatStreamCard('Membres', _huntingService.getMemberCount(groupId), BoxIcons.bx_group),
@@ -165,7 +166,18 @@ class _DashboardTabState extends State<DashboardTab> {
         return Stack(
           clipBehavior: Clip.none,
           children: [
-            _buildHeaderIcon(BoxIcons.bx_bell, () => _showNotificationsPanel(context, notifications)),
+            _buildHeaderIcon(BoxIcons.bx_bell, () async {
+              final status = await Permission.notification.status;
+              if (status.isGranted) {
+                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Notifications déjà autorisées ✅'), duration: Duration(seconds: 1)));
+              } else {
+                await Permission.notification.request();
+              }
+              
+              if (context.mounted) {
+                _showNotificationsPanel(context, notifications);
+              }
+            }),
             if (unreadCount > 0)
               Positioned(
                 right: -4, top: -4,
@@ -231,23 +243,41 @@ class _DashboardTabState extends State<DashboardTab> {
   }
 
   Widget _buildStatStreamCard(String label, Stream<int> stream, IconData icon) {
-    return StreamBuilder<int>(
-      stream: stream,
-      builder: (context, snapshot) {
-        return Container(
-          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
-          decoration: BoxDecoration(color: AppColors.cardDark, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.cardDarkElevated)),
-          child: Column(
-            children: [
-              Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: AppColors.secondary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)), child: Icon(icon, color: AppColors.secondary, size: 24)),
-              const SizedBox(height: 12),
-              Text(snapshot.data?.toString() ?? '0', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 2),
-              Text(label, style: const TextStyle(color: AppColors.textMuted, fontSize: 10, fontWeight: FontWeight.w600, letterSpacing: 0.5)),
-            ],
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.cardDark,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.secondary.withValues(alpha: 0.1)),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, color: AppColors.secondary, size: 24),
+          const SizedBox(height: 8),
+          StreamBuilder<int>(
+            stream: stream,
+            builder: (context, snapshot) {
+              return FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '${snapshot.data ?? 0}',
+                  style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+              );
+            },
           ),
-        );
-      },
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 10, fontWeight: FontWeight.w600, letterSpacing: 0.5),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ],
+      ),
     );
   }
 

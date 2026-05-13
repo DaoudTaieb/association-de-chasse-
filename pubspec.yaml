@@ -46,13 +46,22 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_launcher_icons: ^0.13.1
+  flutter_native_splash: ^2.4.4
 
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
   image_path: "web/favicon.png"
   min_sdk_android: 21
+
   flutter_lints: ^6.0.0
+
+flutter_native_splash:
+  color: "#0B100D"
+  image: "web/favicon.png"
+  android: true
+  ios: true
+  web: false
 
 flutter:
   uses-material-design: true
