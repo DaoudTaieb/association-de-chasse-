@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "832813485157",
+    "project_id": "association-de-chasse",
+    "storage_bucket": "association-de-chasse.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:832813485157:android:8bc61218dd1f287b2c4a8c",
+        "android_client_info": {
+          "package_name": "com.associationdechasse.association_chasse"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAH8ph5g-zzGhK4YFa8SA4ES_n-WbDbJZk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
