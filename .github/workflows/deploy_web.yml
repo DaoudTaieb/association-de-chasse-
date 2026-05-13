@@ -26,6 +26,9 @@ jobs:
             --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL || 'https://ibygzcerourcpuvqwqkz.supabase.co' }} \
             --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY || 'sb_publishable_FmKfxuZdqtJxpXXPxRtCSA_UbxHaPv3' }}
 
+      - name: Copy vercel.json to build/web
+        run: cp vercel.json build/web/
+
       - name: Deploy to Branch
         uses: peaceiris/actions-gh-pages@v3
         with:
