@@ -6,6 +6,7 @@ import '../../models/app_user_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/hunting_service.dart';
 import '../../services/reclamation_service.dart';
+import '../../services/settings_service.dart';
 import '../../models/reclamation_model.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -267,6 +268,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ]),
                     const SizedBox(height: 24),
                     _buildLogoutButton(context, _authService),
+                    const SizedBox(height: 32),
+                    FutureBuilder<String?>(
+                      future: SettingsService().getSetting('app_version'),
+                      builder: (context, snapshot) {
+                        return Text(
+                          'Version ${snapshot.data ?? "1.0.0"}',
+                          style: const TextStyle(color: AppColors.textMuted, fontSize: 12, letterSpacing: 1.1),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 8),
                   ],
                 ),
               ),
