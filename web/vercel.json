@@ -1,0 +1,14 @@
+# ... (dans .github/workflows/deploy_web.yml)
+      - name: Build Web
+        run: |
+          flutter build web --release \
+            --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL || 'votre_url' }} \
+            --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY || 'votre_cle' }}
+
+      # AJOUTER CETTE ÉTAPE ICI
+      - name: Copy vercel.json to build/web
+        run: cp vercel.json build/web/
+
+      - name: Deploy to Branch
+        uses: peaceiris/actions-gh-pages@v3
+        # ...
