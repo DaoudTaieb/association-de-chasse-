@@ -5,6 +5,8 @@ import '../../config/theme.dart';
 import '../../models/app_user_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/hunting_service.dart';
+import '../../services/reclamation_service.dart';
+import '../../models/reclamation_model.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -16,6 +18,7 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   final AuthService _authService = AuthService();
   final HuntingService _huntingService = HuntingService();
+  final ReclamationService _reclamationService = ReclamationService();
   final ImagePicker _picker = ImagePicker();
   bool _isUploading = false;
 
@@ -167,6 +170,64 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Le mode sombre est activé par défaut')));
   }
 
+  void _showReclamationDialog(AppUser user) {
+    final s = TextEditingController();
+    final d = TextEditingController();
+    ReclamationPriority p = ReclamationPriority.medium;
+
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, st) => AlertDialog(
+          backgroundColor: AppColors.cardDark,
+          title: const Text('Signaler un problème', style: TextStyle(color: Colors.white)),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButton<ReclamationPriority>(
+                  value: p,
+                  isExpanded: true,
+                  dropdownColor: AppColors.cardDark,
+                  items: ReclamationPriority.values.map((v) => DropdownMenuItem(value: v, child: Text(v.name.toUpperCase(), style: const TextStyle(color: Colors.white)))).toList(),
+                  onChanged: (v) => st(() => p = v!),
+                ),
+                TextField(controller: s, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(hintText: 'Sujet')),
+                const SizedBox(height: 8),
+                TextField(controller: d, maxLines: 3, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(hintText: 'Description du problème')),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
+            ElevatedButton(
+              onPressed: () async {
+                if (s.text.isNotEmpty && d.text.isNotEmpty) {
+                  final rec = Reclamation(
+                    id: '',
+                    userId: user.uid,
+                    userName: user.fullName,
+                    subject: s.text,
+                    description: d.text,
+                    priority: p,
+                    groupId: user.groupId!,
+                    createdAt: DateTime.now(),
+                  );
+                  await _reclamationService.submitReclamation(rec);
+                  if (context.mounted) {
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Réclamation envoyée !'), backgroundColor: AppColors.success));
+                  }
+                }
+              },
+              child: const Text('Envoyer'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<AppUser?>(
@@ -198,6 +259,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       _MenuItem(Icons.notifications_outlined, 'Notifications', 'Activées', onTap: () => _toggleNotifications()),
                       _MenuItem(Icons.language_rounded, 'Langue', 'Français', onTap: () => _showLanguageDialog()),
                       _MenuItem(Icons.dark_mode_outlined, 'Thème sombre', 'Activé', onTap: () => _toggleTheme()),
+                    ]),
+                    const SizedBox(height: 16),
+                    _buildMenuSection(context, 'Support', [
+                      _MenuItem(Icons.report_problem_outlined, 'Signaler un problème', null, onTap: () => _showReclamationDialog(user)),
+                      _MenuItem(Icons.help_outline_rounded, 'Aide & FAQ', null, onTap: () {}),
                     ]),
                     const SizedBox(height: 24),
                     _buildLogoutButton(context, _authService),

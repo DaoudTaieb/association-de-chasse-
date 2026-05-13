@@ -55,8 +55,15 @@ class NotificationService {
     required String body,
     required NotificationType type,
     String? relatedId,
+    String? excludeUserId,
   }) async {
-    final membersData = await _db.from('profiles').select('id').eq('group_id', groupId).eq('status', 'approved');
+    var query = _db.from('profiles').select('id').eq('group_id', groupId).eq('status', 'approved');
+    
+    if (excludeUserId != null) {
+      query = query.neq('id', excludeUserId);
+    }
+
+    final membersData = await query;
 
     final notifications = (membersData as List).map((member) {
       return {

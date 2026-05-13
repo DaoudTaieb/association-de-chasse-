@@ -11,6 +11,7 @@ import '../news/news_screen.dart';
 import '../profile/profile_screen.dart';
 import '../map/map_screen.dart';
 import 'chat_screen.dart';
+import '../lessons/lessons_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -40,7 +41,8 @@ class _HomeScreenState extends State<HomeScreen> {
     MapScreen(),
     MembersScreen(),
     NewsScreen(),
-    ChatScreen(), // Nouvelle messagerie
+    LessonsScreen(),
+    ChatScreen(),
     ProfileScreen(),
   ];
 
@@ -59,6 +61,7 @@ class _HomeScreenState extends State<HomeScreen> {
       {'icon': BoxIcons.bx_map_alt, 'active': BoxIcons.bxs_map_alt, 'label': 'Carte'},
       {'icon': BoxIcons.bx_group, 'active': BoxIcons.bxs_group, 'label': 'Membres'},
       {'icon': BoxIcons.bx_news, 'active': BoxIcons.bxs_news, 'label': 'Actualités'},
+      {'icon': BoxIcons.bx_book_open, 'active': BoxIcons.bxs_book_open, 'label': 'Cours'},
       {'icon': BoxIcons.bx_message_rounded_dots, 'active': BoxIcons.bxs_message_rounded_dots, 'label': 'Chat'},
       {'icon': BoxIcons.bx_user, 'active': BoxIcons.bxs_user, 'label': 'Profil'},
     ];

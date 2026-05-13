@@ -8,6 +8,8 @@ import '../../config/theme.dart';
 import '../../models/app_user_model.dart';
 import '../../models/event_model.dart';
 import '../../models/news_model.dart';
+import '../../models/lesson_model.dart';
+import '../../models/reclamation_model.dart';
 import '../../models/group_model.dart';
 import '../../models/notification_model.dart';
 import '../../services/auth_service.dart';
@@ -15,6 +17,9 @@ import '../../services/group_service.dart';
 import '../../services/hunting_service.dart';
 import '../../services/news_service.dart';
 import '../../services/notification_service.dart';
+import '../../services/settings_service.dart';
+import '../../services/lesson_service.dart';
+import '../../services/reclamation_service.dart';
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -29,6 +34,9 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
   final HuntingService _huntingService = HuntingService();
   final NewsService _newsService = NewsService();
   final NotificationService _notificationService = NotificationService();
+  final SettingsService _settingsService = SettingsService();
+  final LessonService _lessonService = LessonService();
+  final ReclamationService _reclamationService = ReclamationService();
   final ImagePicker _picker = ImagePicker();
   
   TabController? _tabController;
@@ -50,7 +58,8 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
         if (currentUser == null) return const Center(child: CircularProgressIndicator());
 
         final isSuperAdmin = currentUser.role == UserRole.superAdmin;
-        final tabsCount = isSuperAdmin ? 6 : 5;
+        final isChef = currentUser.role == UserRole.admin;
+        final tabsCount = isSuperAdmin ? 9 : (isChef ? 7 : 5);
         
         // Initialiser le TabController si nécessaire
         if (_tabController == null || _tabController!.length != tabsCount) {
@@ -75,7 +84,10 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
                 const Tab(text: 'Battues'),
                 const Tab(text: 'Prélèvements'),
                 const Tab(text: 'Actualités'),
+                if (isChef || isSuperAdmin) const Tab(text: 'Cours'),
+                if (isChef || isSuperAdmin) const Tab(text: 'Réclamations'),
                 if (isSuperAdmin) const Tab(text: 'Groupes'),
+                if (isSuperAdmin) const Tab(text: 'Paramètres'),
               ],
             ),
           ),
@@ -89,7 +101,10 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
                 _buildBattueList(currentUser.groupId ?? ''),
                 _buildHarvestsList(currentUser.groupId ?? ''),
                 _buildAdminNewsList(currentUser.groupId ?? ''),
+                if (isChef || isSuperAdmin) _buildAdminLessonsList(currentUser.groupId ?? ''),
+                if (isChef || isSuperAdmin) _buildAdminReclamationsList(currentUser.groupId ?? ''),
                 if (isSuperAdmin) _buildGroupsList(),
+                if (isSuperAdmin) _buildSettingsTab(),
               ],
             ),
           ),
@@ -132,7 +147,16 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
         label: const Text('Publier Info'),
       );
     }
-    if (_activeTabIndex == 5 && isSuperAdmin) {
+    if (_activeTabIndex == 5 && (isSuperAdmin || user.role == UserRole.admin)) {
+      return FloatingActionButton.extended(
+        onPressed: () => _showCreateLessonDialog(context, user),
+        backgroundColor: AppColors.secondary,
+        heroTag: 'addLesson',
+        icon: const Icon(BoxIcons.bx_book_open, color: Colors.black),
+        label: const Text('Nouveau Cours', style: TextStyle(color: Colors.black)),
+      );
+    }
+    if (_activeTabIndex == 6 && isSuperAdmin) {
       return FloatingActionButton.extended(
         onPressed: () => _showCreateGroupDialog(context),
         backgroundColor: AppColors.secondary,
@@ -851,6 +875,299 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildSettingsTab() {
+    final versionController = TextEditingController();
+
+    return FutureBuilder<String>(
+      future: _settingsService.getAppVersion(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        
+        final currentVersion = snapshot.data ?? '1.0.0';
+        versionController.text = currentVersion;
+
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            const Text(
+              'Paramètres de l\'application',
+              style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 24),
+            Card(
+              color: AppColors.cardDark,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(BoxIcons.bx_info_circle, color: AppColors.secondary),
+                        SizedBox(width: 12),
+                        Text(
+                          'Version de l\'application',
+                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Ce numéro sera affiché aux utilisateurs pour les informer des mises à jour.',
+                      style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: versionController,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: const InputDecoration(
+                        labelText: 'Numéro de version',
+                        hintText: 'ex: 1.2.5',
+                        prefixIcon: Icon(BoxIcons.bx_code_block),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () async {
+                          if (versionController.text.isNotEmpty) {
+                            await _settingsService.updateAppVersion(versionController.text);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Version mise à jour avec succès !'),
+                                  backgroundColor: AppColors.success,
+                                ),
+                              );
+                            }
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: const Text('Enregistrer les modifications'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildAdminLessonsList(String groupId) {
+    return StreamBuilder<List<Lesson>>(
+      stream: _lessonService.getLessons(groupId),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        final lessons = snapshot.data!;
+        if (lessons.isEmpty) return const Center(child: Text('Aucun cours disponible', style: TextStyle(color: AppColors.textMuted)));
+        
+        return ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: lessons.length,
+          itemBuilder: (context, i) {
+            final l = lessons[i];
+            return Card(
+              color: AppColors.cardDark,
+              margin: const EdgeInsets.only(bottom: 12),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              child: ListTile(
+                title: Text(l.title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                subtitle: Text('${l.category} • ${DateFormat('dd/MM/yyyy').format(l.createdAt)}'),
+                leading: l.imageUrl != null 
+                  ? ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network(l.imageUrl!, width: 50, height: 50, fit: BoxFit.cover))
+                  : const Icon(BoxIcons.bx_book_open, color: AppColors.primary),
+                trailing: IconButton(
+                  icon: const Icon(Icons.delete_outline, color: AppColors.danger),
+                  onPressed: () => _lessonService.deleteLesson(l.id),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showCreateLessonDialog(BuildContext context, AppUser user) {
+    final t = TextEditingController(); 
+    final c = TextEditingController(); 
+    final v = TextEditingController();
+    String cat = 'Chasse'; 
+    Uint8List? imgBytes; 
+    bool isLoading = false;
+
+    showDialog(
+      context: context, 
+      builder: (context) => StatefulBuilder(
+        builder: (context, st) => AlertDialog(
+          backgroundColor: AppColors.cardDark, 
+          title: const Text('Publier un cours'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min, 
+              children: [
+                DropdownButton<String>(
+                  value: cat, 
+                  isExpanded: true, 
+                  dropdownColor: AppColors.cardDark, 
+                  items: ['Chasse', 'Tir', 'Sécurité', 'Législation', 'Nature'].map((s) => DropdownMenuItem(value: s, child: Text(s, style: const TextStyle(color: Colors.white)))).toList(), 
+                  onChanged: (v) => st(() => cat = v!)
+                ),
+                TextField(controller: t, decoration: const InputDecoration(hintText: 'Titre du cours')),
+                TextField(controller: c, maxLines: 4, decoration: const InputDecoration(hintText: 'Contenu / Description')),
+                TextField(controller: v, decoration: const InputDecoration(hintText: 'URL Vidéo (optionnel)')),
+                const SizedBox(height: 12),
+                GestureDetector(
+                  onTap: () async { 
+                    final i = await _picker.pickImage(source: ImageSource.gallery); 
+                    if (i != null) {
+                      final bytes = await i.readAsBytes();
+                      st(() => imgBytes = bytes);
+                    } 
+                  }, 
+                  child: Container(
+                    height: 100, width: double.infinity, 
+                    decoration: BoxDecoration(color: AppColors.backgroundDark, borderRadius: BorderRadius.circular(12)), 
+                    child: imgBytes != null 
+                      ? Image.memory(imgBytes!, fit: BoxFit.cover) 
+                      : const Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.add_a_photo, color: AppColors.textMuted),
+                            Text('Ajouter une image', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                          ],
+                        )
+                  )
+                ),
+              ]
+            )
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
+            ElevatedButton(
+              onPressed: isLoading ? null : () async {
+                if (t.text.isEmpty || c.text.isEmpty) return;
+                st(() => isLoading = true);
+                
+                String? imgUrl;
+                if (imgBytes != null) {
+                  final fileName = 'lesson_${DateTime.now().millisecondsSinceEpoch}.jpg';
+                  imgUrl = await _lessonService.uploadLessonMedia(imgBytes!, fileName, 'image');
+                }
+
+                final lesson = Lesson(
+                  id: '', 
+                  title: t.text,
+                  content: c.text,
+                  imageUrl: imgUrl,
+                  videoUrl: v.text.isEmpty ? null : v.text,
+                  category: cat,
+                  authorId: user.uid,
+                  groupId: user.groupId!,
+                  createdAt: DateTime.now(),
+                );
+
+                await _lessonService.createLesson(lesson);
+                
+                // Notification
+                await _notificationService.notifyGroup(
+                  groupId: user.groupId!, 
+                  title: 'Nouveau cours disponible 📚', 
+                  body: '${t.text} (${cat})', 
+                  type: NotificationType.news
+                );
+                
+                if (context.mounted) Navigator.pop(context);
+              }, 
+              child: isLoading ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Publier')
+            ),
+          ],
+        )
+      )
+    );
+  }
+
+  Widget _buildAdminReclamationsList(String groupId) {
+    return StreamBuilder<List<Reclamation>>(
+      stream: _reclamationService.getGroupReclamations(groupId),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        final recs = snapshot.data!;
+        if (recs.isEmpty) return const Center(child: Text('Aucune réclamation', style: TextStyle(color: AppColors.textMuted)));
+        
+        return ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: recs.length,
+          itemBuilder: (context, i) {
+            final r = recs[i];
+            Color priorityColor = r.priority == ReclamationPriority.high ? AppColors.danger : (r.priority == ReclamationPriority.medium ? AppColors.warning : AppColors.success);
+            
+            return Card(
+              color: AppColors.cardDark,
+              margin: const EdgeInsets.only(bottom: 12),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              child: ExpansionTile(
+                leading: Icon(Icons.report_problem_outlined, color: priorityColor),
+                title: Text(r.subject, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                subtitle: Text('De: ${r.userName} • ${DateFormat('dd/MM HH:mm').format(r.createdAt)}', style: const TextStyle(fontSize: 12)),
+                trailing: _buildReclamationStatusBadge(r.status),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Description:', style: TextStyle(color: AppColors.textMuted, fontSize: 12, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 4),
+                        Text(r.description, style: const TextStyle(color: Colors.white70)),
+                        const SizedBox(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            if (r.status != ReclamationStatus.resolved)
+                              TextButton.icon(
+                                icon: const Icon(Icons.check_circle_outline, size: 18),
+                                label: const Text('Marquer comme résolu'),
+                                onPressed: () => _reclamationService.updateStatus(r.id, ReclamationStatus.resolved),
+                              ),
+                            IconButton(
+                              icon: const Icon(Icons.delete_outline, color: AppColors.danger, size: 20),
+                              onPressed: () => _reclamationService.deleteReclamation(r.id),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildReclamationStatusBadge(ReclamationStatus s) {
+    Color c = s == ReclamationStatus.resolved ? AppColors.success : (s == ReclamationStatus.open ? AppColors.danger : AppColors.warning);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(color: c.withOpacity(0.1), borderRadius: BorderRadius.circular(6)),
+      child: Text(s.name.toUpperCase(), style: TextStyle(color: c, fontSize: 10, fontWeight: FontWeight.bold)),
     );
   }
 }

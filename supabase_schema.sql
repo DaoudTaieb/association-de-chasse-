@@ -122,6 +122,42 @@ CREATE TABLE IF NOT EXISTS bag_records (
   photo_url TEXT
 );
 
+-- 10. TABLE SETTINGS (Config globale)
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 11. TABLE LESSONS (Formation)
+CREATE TABLE IF NOT EXISTS lessons (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  title TEXT NOT NULL,
+  content TEXT NOT NULL DEFAULT '',
+  image_url TEXT,
+  video_url TEXT,
+  category TEXT NOT NULL DEFAULT 'Général', -- Chasse, Tir, Sécurité, etc.
+  author_id UUID REFERENCES profiles(id),
+  group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 12. TABLE RECLAMATIONS (Réclamations / Feedback)
+CREATE TABLE IF NOT EXISTS reclamations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  user_name TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  description TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open', -- open, in_progress, resolved, closed
+  priority TEXT NOT NULL DEFAULT 'medium', -- low, medium, high
+  group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Insertion initiale du numéro de version
+INSERT INTO settings (key, value) VALUES ('app_version', '1.0.0') ON CONFLICT (key) DO NOTHING;
+
 -- ============================================
 -- TRIGGER : Créer un profil automatiquement à l'inscription
 -- ============================================
@@ -172,6 +208,8 @@ ALTER TABLE messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bag_records ENABLE ROW LEVEL SECURITY;
 ALTER TABLE zones ENABLE ROW LEVEL SECURITY;
+ALTER TABLE lessons ENABLE ROW LEVEL SECURITY;
+ALTER TABLE reclamations ENABLE ROW LEVEL SECURITY;
 
 -- Policies permissives pour commencer (à affiner plus tard)
 CREATE POLICY "Profiles are viewable by authenticated users" ON profiles FOR SELECT TO authenticated USING (true);
@@ -190,6 +228,9 @@ CREATE POLICY "Messages are viewable by all authenticated" ON messages FOR ALL T
 CREATE POLICY "Members are viewable by all authenticated" ON members FOR ALL TO authenticated USING (true);
 CREATE POLICY "Bag records are viewable by all authenticated" ON bag_records FOR ALL TO authenticated USING (true);
 CREATE POLICY "Zones are viewable by all authenticated" ON zones FOR ALL TO authenticated USING (true);
+CREATE POLICY "Lessons are viewable by all authenticated" ON lessons FOR ALL TO authenticated USING (true);
+CREATE POLICY "Reclamations viewable by author and admins" ON reclamations FOR ALL TO authenticated 
+  USING (auth.uid() = user_id OR EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role IN ('admin', 'superAdmin')));
 CREATE POLICY "Public todos access" ON todos FOR ALL TO public USING (true);
 
 -- ============================================
@@ -205,6 +246,8 @@ ALTER PUBLICATION supabase_realtime ADD TABLE messages;
 ALTER PUBLICATION supabase_realtime ADD TABLE members;
 ALTER PUBLICATION supabase_realtime ADD TABLE bag_records;
 ALTER PUBLICATION supabase_realtime ADD TABLE zones;
+ALTER PUBLICATION supabase_realtime ADD TABLE lessons;
+ALTER PUBLICATION supabase_realtime ADD TABLE reclamations;
 
 -- ============================================
 -- STORAGE : Créer les buckets (à faire via Dashboard ou API)
@@ -215,6 +258,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE zones;
 INSERT INTO storage.buckets (id, name, public) VALUES ('user-photos', 'user-photos', true) ON CONFLICT DO NOTHING;
 INSERT INTO storage.buckets (id, name, public) VALUES ('chat-media', 'chat-media', true) ON CONFLICT DO NOTHING;
 INSERT INTO storage.buckets (id, name, public) VALUES ('news-images', 'news-images', true) ON CONFLICT DO NOTHING;
+INSERT INTO storage.buckets (id, name, public) VALUES ('lesson-media', 'lesson-media', true) ON CONFLICT DO NOTHING;
 
 -- Storage policies
 CREATE POLICY "Public read access" ON storage.objects FOR SELECT TO public USING (true);

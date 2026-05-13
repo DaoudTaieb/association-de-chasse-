@@ -1,0 +1,27 @@
+name: iOS Build
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.19.0' # Ou votre version actuelle
+          channel: 'stable'
+          
+      - name: Install Dependencies
+        run: flutter pub get
+        
+      - name: Build iOS (No Signing)
+        run: flutter build ios --no-codesign # Compile le code mais ne le signe pas (pour vérification)
+        
+      # Note: Pour une installation réelle, il faudrait ajouter les étapes
+      # de signature avec vos certificats Apple ici.
